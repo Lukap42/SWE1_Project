@@ -1,6 +1,6 @@
 # Restaurant Management System — REST API Endpoint Inventory
 
-**Status:** Updated design for final specification review (Checkpoint 4)  
+**Status:** Updated design for final specification review (Checkpoint 5)  
 **Purpose:** Shared contract for Message Schemas, Sequence Diagrams and later OpenAPI specification.  
 **Base path (proposed):** `/api/v1`  
 **Format:** JSON request/response bodies unless stated otherwise.
@@ -175,6 +175,6 @@ SWE1_Project/
 
 **Workflow:** Agree this endpoint inventory → define requests/responses in `openapi.yaml` → draw sequence diagrams referring to endpoint IDs and method+path → review them together for consistency.
 
-## Final guest order tracking decision (Checkpoint 4)
+## Final guest order tracking decision (Checkpoint 5)
 
 The guest tracking flow adds **ORD-07** to the former 38-operation inventory, resulting in **39 REST operations**. `POST /orders` returns `guestTrackingToken` **only once** when a guest creates the order. The customer frontend may construct a link with the secret in the URL fragment; API calls use `Authorization: Bearer <guestTrackingToken>`, never the query string. The backend returns only `orderId`, `status`, and optionally `estimatedDeliveryAt`. The credential expires **48 hours after** `COMPLETED` or `CANCELLED` and can be revoked early. It cannot grant access to order cancellation, full order or payment details. Guest reservation follow-up requires a separate design decision.
