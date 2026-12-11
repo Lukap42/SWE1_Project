@@ -1,6 +1,6 @@
 # Restaurant Management System — REST API Endpoint Inventory
 
-**Status:** Proposed design for team review (Checkpoint 3)  
+**Status:** Updated design for final specification review (Checkpoint 4)  
 **Purpose:** Shared contract for Message Schemas, Sequence Diagrams and later OpenAPI specification.  
 **Base path (proposed):** `/api/v1`  
 **Format:** JSON request/response bodies unless stated otherwise.
@@ -12,7 +12,7 @@
 | Concern | Proposed convention |
 |---|---|
 | IDs | Opaque UUID strings for `userId`, `dishId`, `orderId`, `reservationId`, `tableId`, `deliveryId`, `driverId`, `paymentId`, `reportId`; never derive permissions from knowing an ID. |
-| Authentication | `Authorization: Bearer <accessToken>` for secured endpoints. Guests may read the menu, place an order and request a reservation. |
+| Authentication | `Authorization: Bearer <accessToken>` for secured endpoints. Guests may read the menu, place an order, request a reservation, and track their own order using a dedicated order-scoped secret Bearer token. |
 | Authorization | Backend validates identity, role and **ownership/assignment** of each resource. The user role alone is not sufficient to read another customer's order. |
 | Date/time | ISO 8601 timestamps with timezone offset (for example `2026-11-20T18:00:00+01:00`). Reservation durations and restaurant timezone need one shared policy. |
 | Money | `amountMinor` (integer in grosze) + `currency` (`PLN`), avoiding floating-point currency errors. |
@@ -54,8 +54,9 @@
 
 | ID | Method | Endpoint | Purpose / required inputs | Successful response | Access | Priority / user story |
 |---|---|---|---|---|---|---|
-| ORD-01 | `POST` | `/orders` | Place order: `items[{dishId,quantity}]`, `deliveryAddress`, `contact`, `paymentMethodToken`; `Idempotency-Key` | `201` order ID, status, charged total and payment status **if payment is synchronous** | Guest / Customer | **M** · Order food |
-| ORD-02 | `GET` | `/orders/{orderId}` | Get current order, items, status and estimated delivery time if known | `200` order details | Owner of order (guest via secure lookup token), Manager | **S** · Track order |
+| ORD-01 | `POST` | `/orders` | Place order: `items[{dishId,quantity}]`, `deliveryAddress`, `contact`, `paymentMethodToken`; `Idempotency-Key` | `201` `OrderCreated` with initial `PENDING_PAYMENT`; guest also receives one-time `guestTrackingToken` | Guest / Customer | **M** · Order food |
+| ORD-02 | `GET` | `/orders/{orderId}` | Get current order, items, status and estimated delivery time if known | `200` order details | Authenticated order owner or Manager | **S** · Track order |
+| ORD-07 | `GET` | `/orders/{orderId}/tracking` | Read-only status tracking via `Authorization: Bearer <guestTrackingToken>`; token bound to order and expires 48h after `COMPLETED`/`CANCELLED` | `200` `orderId`, `status`, optional `estimatedDeliveryAt` | Guest with order-specific token | **S** · Track order |
 | ORD-03 | `GET` | `/users/me/orders` | Get customer's previous orders (with date, items, total) | `200` paginated order history | Authenticated Customer | **C** · Previous orders |
 | ORD-04 | `GET` | `/orders` | View and filter current orders, e.g. `status`, `limit`, `cursor`; operational support for preparation/assignment | `200` paginated orders | Manager | **M supporting** · Delivery assignment |
 | ORD-05 | `PATCH` | `/orders/{orderId}/status` | Advance fulfillment state, e.g. `PREPARING`, `READY`; only authorized transitions | `200` updated order | Manager / authorized staff* | **M supporting** · Order fulfillment |
@@ -63,9 +64,9 @@
 | PAY-01 | `GET` | `/orders/{orderId}/payment` | Get payment state (never raw card details) | `200` payment ID/status | Order owner / Manager | **M supporting** · Payment validation |
 | PAY-02 | `POST` | `/payments/webhooks` | Provider notifies backend of successful/failed payment; verify signature and deduplicate | `200`/`204` acknowledgement | Verified payment provider | **M supporting** · Payment processing |
 
-**Payment design decision:** The previous user story requires validated payment **before order confirmation**. For robust external payment processing, prefer a `PENDING_PAYMENT` order and an eventual confirmation from the provider webhook rather than assuming `POST /orders` can always synchronously return `CONFIRMED`. If choosing asynchronous payment, `POST /orders` should return a pending state (`201` or `202`) and the sequence diagram must show subsequent confirmation. Document the chosen option consistently.
+**Payment behavior:** The system creates a `PENDING_PAYMENT` order with HTTP `201`, and later confirms or fails payment following a verified provider webhook. The sequence diagram must show this asynchronous confirmation; the provider-specific initiation protocol remains to be finalized.
 
-**Typical exceptions:** `400` bad address/items, `409` unavailable dish/invalid state, `422` payment declined, `502/503` payment provider unavailable, repeated request with the same idempotency key, guest order access without the lookup token.
+**Typical exceptions:** `400` bad address/items, `409` unavailable dish/invalid state, `422` payment declined, `502/503` payment provider unavailable, repeated request with the same idempotency key, guest tracking without a valid order-scoped Bearer token (401), token expiry 48 hours after completion/cancellation.
 
 ## 4. Table reservations
 
@@ -74,7 +75,7 @@
 | RES-01 | `GET` | `/reservations/availability` | Check available slots: `date`, `time`, `amountOfPeople` | `200` availability/options | Public | **M** · Make reservation |
 | RES-02 | `POST` | `/reservations` | Book: `date`, `time`, `amountOfPeople`, `contact`; optional selected slot/table if policy permits | `201` `reservationId`, `tableId`, `status=CONFIRMED` | Guest / Customer | **M** · Make reservation; **M invariant** no double-booking |
 | RES-03 | `GET` | `/reservations` | View upcoming reservations with `from`, `to`, `status`, pagination | `200` list of reservations | Manager | **M** · View reservations |
-| RES-04 | `GET` | `/reservations/{reservationId}` | Read reservation details | `200` reservation | Owner (or guest with secure lookup token), Manager | **M supporting** · Reservation management |
+| RES-04 | `GET` | `/reservations/{reservationId}` | Read reservation details | `200` reservation | Authenticated owner or Manager (separate guest-reservation access policy is not yet defined) | **M supporting** · Reservation management |
 | RES-05 | `POST` | `/reservations/{reservationId}/cancel` | Cancel reservation if permitted | `200` updated reservation | Owner / Manager* | **M supporting** · Abnormal paths |
 | RES-06 | `PATCH` | `/reservations/{reservationId}/status` | Mark completed/no-show as applicable | `200` updated reservation | Manager | **M supporting** · Lifecycle consistency |
 | RES-07 | `GET` | `/reservations/trends` | Aggregate heavily booked periods/tables; query `from`, `to` | `200` counts/trends | Manager | **C** · Analyze reservation trends |
@@ -129,7 +130,7 @@ These interactions should also appear in relevant sequence diagrams. Exact paths
 | Customer — Order food | M | ORD-01, PAY-02 (and payment provider call) |
 | Customer — Make reservation | M | RES-01, RES-02 |
 | Customer — Create account | S | AUTH-01, AUTH-02, AUTH-04 |
-| Customer — Track order | S | ORD-02 |
+| Customer — Track order | S | ORD-02 (authenticated), ORD-07 (guest) |
 | Customer — Previous orders | C | ORD-03 |
 | Manager — View upcoming reservations | M | RES-03, RES-04 |
 | Manager — Assign orders to drivers | M | ORD-04, DEL-01, DEL-02, DEL-03 |
@@ -150,7 +151,7 @@ These interactions should also appear in relevant sequence diagrams. Exact paths
 ## 9. Decisions the team must lock before creating message schemas
 
 1. **Payment flow:** synchronous confirmed order vs. pending order + provider webhook; define retries, refund/cancellation and what happens if payment succeeds but the response is lost.
-2. **Guest access:** secure order/reservation lookup token and how it is delivered; alternatively require login for access to tracking/details (but this changes the implied guest flow).
+2. **Guest reservation access:** Decide whether anonymous reservation detail/cancellation is supported; guest order tracking is already specified as ORD-07 with a dedicated token.
 3. **Role policy:** who is allowed to grant or change roles (Manager vs. Admin), whether a manager can promote themselves, session revocation after role change.
 4. **Reservation rules:** reservation duration, timezone, table allocation policy, overlapping-window definition, cancellation/no-show rules.
 5. **Order vs. delivery states:** one agreed set of status names, ownership of transitions, and how `DELIVERED` maps to `Order.COMPLETED`.
@@ -173,3 +174,7 @@ SWE1_Project/
 ```
 
 **Workflow:** Agree this endpoint inventory → define requests/responses in `openapi.yaml` → draw sequence diagrams referring to endpoint IDs and method+path → review them together for consistency.
+
+## Final guest order tracking decision (Checkpoint 4)
+
+The guest tracking flow adds **ORD-07** to the former 38-operation inventory, resulting in **39 REST operations**. `POST /orders` returns `guestTrackingToken` **only once** when a guest creates the order. The customer frontend may construct a link with the secret in the URL fragment; API calls use `Authorization: Bearer <guestTrackingToken>`, never the query string. The backend returns only `orderId`, `status`, and optionally `estimatedDeliveryAt`. The credential expires **48 hours after** `COMPLETED` or `CANCELLED` and can be revoked early. It cannot grant access to order cancellation, full order or payment details. Guest reservation follow-up requires a separate design decision.
