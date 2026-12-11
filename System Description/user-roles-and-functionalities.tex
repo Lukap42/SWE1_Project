@@ -1,0 +1,194 @@
+% User Roles and Functionalities — Checkpoint 5
+% Fragment for inclusion in the team's master LaTeX document.
+\section{User Roles and Functionalities}
+\label{sec:user-roles-functionalities}
+
+\subsection{Overview of User Roles}
+The Restaurant Management System distinguishes four primary user roles: Customer, Restaurant Manager, Delivery Driver, and Restaurant Owner.
+
+Each role represents a different group of system users with specific responsibilities and access requirements.
+
+This separation allows the system to provide role-specific functionality while restricting access to operations and information that are not relevant or permitted for a particular user.
+
+The following sections describe the responsibilities and available functionality of each user role.
+
+\subsection{Customer}
+The Customer role represents individuals who use the restaurant's services to order food, reserve tables, and access information about their orders.
+
+The system is designed to allow customers to perform essential operations without requiring an account.
+
+\subsubsection{Core Functionalities}
+\paragraph{Browse Restaurant Menu}
+Customers can view a list of currently available dishes along with their names and prices.
+
+Unavailable dishes are excluded from the displayed menu to prevent customers from selecting items that cannot be ordered.
+
+\paragraph{Place Food Orders}
+Customers can select dishes and submit food orders for delivery to a specified address.
+
+During this process, customers provide the delivery address and required contact information.
+
+The system validates the submitted information and payment before confirming the order.
+
+After successful processing, the customer receives an order confirmation.
+
+\paragraph{Make Table Reservations}
+Customers can reserve restaurant tables for their preferred date and time.
+
+The system verifies table availability before confirming a reservation.
+
+To prevent double bookings, conflicting reservations for the same table and overlapping time periods cannot both be confirmed.
+
+Customers receive confirmation when a reservation is successfully created.
+
+\subsubsection{Additional Functionalities}
+\paragraph{Create Customer Accounts -- Should Have}
+Customers may create personal accounts to manage their orders and reservations.
+
+During registration, the system stores account information, creates a unique user identifier, and securely stores authentication credentials.
+
+\paragraph{Track Order Status -- Should Have}
+Customers can access information about their orders, including their contents, current status, and estimated delivery time.
+
+Registered customers may access their orders through their accounts.
+
+Guest customers may use a secure tracking link associated with a specific order. This link provides limited access to order tracking information and expires 48 hours after delivery or cancellation.
+
+\paragraph{View Previous Orders -- Could Have}
+Registered customers may access their previous orders.
+
+The order history contains information such as ordered dishes, prices, and order dates.
+
+This functionality allows customers to review previous purchases and assists them when placing similar orders.
+
+\subsubsection{Out-of-Scope Functionalities}
+The current system does not support customer ratings of dishes or delivery services.
+
+\subsection{Restaurant Manager}
+The Restaurant Manager role represents employees responsible for coordinating the restaurant's operational activities.
+
+Managers require access to information about reservations, delivery assignments, menu items, and selected business statistics.
+
+\subsubsection{Core Functionalities}
+\paragraph{View Upcoming Reservations}
+Restaurant managers can view a list of upcoming table reservations.
+
+The system provides reservation dates and times, allowing managers to monitor bookings and organize table availability.
+
+\paragraph{Assign Delivery Orders to Drivers}
+Managers can assign delivery orders to available delivery drivers.
+
+The application displays available drivers together with the number of deliveries already planned for each driver.
+
+This information supports the distribution of delivery tasks and helps managers make informed assignment decisions.
+
+\paragraph{Manage Access Permissions}
+The system distinguishes employee roles and restricts access to information according to assigned permissions.
+
+Employees must not be able to access sensitive information reserved for other roles.
+
+The authorization mechanism is enforced by the backend to ensure that access restrictions cannot be bypassed through client applications.
+
+\paragraph{Prevent Double Bookings}
+The reservation process must prevent conflicting reservations for the same table and overlapping periods.
+
+If multiple customers attempt to reserve the same table simultaneously, the system must ensure that only one conflicting reservation is confirmed.
+
+This requirement is treated as an essential business constraint.
+
+\subsubsection{Additional Functionalities}
+\paragraph{View Order Statistics -- Should Have}
+Managers can view statistics concerning ordered dishes.
+
+The application displays the number of sales associated with individual menu items, allowing managers to identify frequently ordered dishes.
+
+\paragraph{Update Menu Items and Prices -- Should Have}
+Authorized managers can modify menu information, including dish prices and availability.
+
+The current menu presented to customers must reflect successfully saved changes.
+
+\paragraph{Analyze Reservation Trends -- Could Have}
+Managers may analyze reservation patterns to identify periods of increased demand.
+
+This functionality can help restaurant personnel prepare for busy periods and improve resource planning.
+
+\subsubsection{Out-of-Scope Functionalities}
+The current system does not provide predictive sales forecasting based on historical business data.
+
+\subsection{Delivery Driver}
+The Delivery Driver role represents employees responsible for transporting food orders to customers.
+
+Drivers use the application to identify assigned deliveries and provide updates about their completion.
+
+\subsubsection{Core Functionalities}
+\paragraph{View Assigned Deliveries -- Must Have}
+Delivery drivers can view a list of delivery orders currently assigned to them.
+
+The application provides information needed to complete each delivery, including the destination address and the associated order.
+
+Drivers can only access delivery information for assignments they are authorized to view.
+
+\paragraph{Mark Orders as Delivered -- Should Have}
+After completing a delivery, the driver can update its status through the application.
+
+The system records the completion and removes the delivery from the driver's list of active assignments.
+
+This functionality supports the synchronization of delivery information between drivers, restaurant staff, and customer-facing order tracking.
+
+\subsubsection{Additional Functionalities}
+\paragraph{View Estimated Delivery Routes -- Could Have}
+Drivers may view suggested routes to delivery destinations.
+
+The application provides delivery addresses and route information to assist drivers in planning their journeys.
+
+\subsubsection{Out-of-Scope Functionalities}
+Direct communication between drivers and customers through an integrated messaging feature is not included in the current project scope.
+
+\subsection{Restaurant Owner}
+The Restaurant Owner role represents users responsible for monitoring the restaurant's financial performance.
+
+This role focuses on business-level reporting rather than routine order preparation or delivery execution.
+
+\subsubsection{Core Functionalities}
+\paragraph{View Financial Reports -- Must Have}
+Restaurant owners can view financial reports for selected months.
+
+Reports contain information about revenue and costs, including a breakdown of financial records into appropriate categories.
+
+This functionality supports the monitoring of financial performance and provides an overview of the restaurant's economic activity.
+
+\subsubsection{Additional Functionalities}
+\paragraph{Compare Financial Performance -- Should Have}
+Restaurant owners can compare financial information across two or more selected months.
+
+The comparison includes revenue and cost information, making it possible to identify changes in business performance over time.
+
+\paragraph{Export Financial Reports -- Could Have}
+Restaurant owners may export financial reports for accounting and record-keeping purposes.
+
+The application supports exporting reports in CSV or PDF format for a selected period.
+
+\subsubsection{Out-of-Scope Functionalities}
+The system does not include automatic notifications informing restaurant owners whenever a new order is received.
+
+\subsection{Role-Based Access Control}
+The application uses role-based access control to restrict the functionality available to different users.
+
+User authentication establishes the identity of a registered user, while authorization determines which operations that user is permitted to perform.
+
+Customers can access public restaurant information and customer-related operations. Managers are granted access to operational management functionality. Delivery drivers have access to delivery-related operations, while restaurant owners have access to financial reporting capabilities.
+
+Access permissions must be verified by the backend, independently of restrictions implemented in the user interface.
+
+Additionally, access to a resource may depend on its ownership or assignment. For example, a delivery driver must not be able to retrieve another driver's assigned deliveries simply by modifying an identifier in an API request.
+
+The detailed authorization rules, authentication mechanism, and API security requirements are described in the System Communication and REST API section.
+
+\subsection{Summary of Functional Coverage}
+The system's functionality is organized around four interacting user groups.
+
+Customers initiate orders and reservations. Restaurant managers coordinate operational processes and delivery assignments. Delivery drivers execute assigned deliveries and update their status. Restaurant owners monitor financial information.
+
+Together, these roles support the principal business activities of the restaurant.
+
+The system's functional requirements are specified in greater detail through User Stories, acceptance criteria, Use Case Diagrams, Activity Diagrams, and State Diagrams included in the remaining sections of the specification.
