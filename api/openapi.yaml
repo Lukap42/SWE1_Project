@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: Restaurant Management System API
-  version: 0.1.0
-  description: 'Editable design draft based on SWE1_Project/REST_API_ENDPOINTS.md (38 endpoints). All paths are
-    prefixed by /api/v1 using servers.url. Decisions made for consistency: asynchronous payment via pending order
-    and signed webhook; public guest booking and ordering; guest lookup with a secret token; generic UUID resource
-    IDs; PLN amounts in grosze. Role governance, table-duration policy, cost data sources, delivery failure handling
-    and notification channels require team confirmation. The x-required-roles extension is explanatory; implement
-    authorization on backend, not in the client.'
+  version: 0.2.0
+  description: 'Editable design draft based on SWE1_Project/REST_API_ENDPOINTS.md (38 endpoints). All paths
+    are prefixed by /api/v1 using servers.url. Decisions made for consistency: asynchronous payment via pending
+    order and signed webhook; public guest booking and ordering; guest order tracking via a one-time opaque
+    token (48h after terminal status); generic UUID resource IDs; PLN amounts in grosze. Role governance, table-duration
+    policy, cost data sources, delivery failure handling and notification channels require team confirmation.
+    The x-required-roles extension is explanatory; implement authorization on backend, not in the client. Updated
+    guest order tracking contract: 39 operations, guest bearer credential only for /orders/{orderId}/tracking.'
 servers:
 - url: /api/v1
 tags:
@@ -446,11 +447,12 @@ paths:
       x-required-roles: Public / CUSTOMER
       responses:
         '201':
-          description: Created
+          description: Order resource created; guest response additionally includes guestTrackingToken. The
+            token is returned once and never via a subsequent GET. Initial state may be PENDING_PAYMENT.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Order'
+                $ref: '#/components/schemas/OrderCreated'
               example:
                 orderId: 123e4567-e89b-12d3-a456-426614174001
                 status: PENDING_PAYMENT
@@ -468,6 +470,13 @@ paths:
                 currency: PLN
                 paymentStatus: PENDING
                 createdAt: '2026-11-20T17:30:00+01:00'
+                guestTrackingToken: guest_token_example_not_a_real_secret_0123456789abcdef
+          headers:
+            Cache-Control:
+              description: Response with guest secret must not be cached.
+              schema:
+                type: string
+                example: no-store
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -510,9 +519,13 @@ paths:
       security:
       - {}
       - bearerAuth: []
-      description: 'ASSUMPTION: asynchronous payment; response creates PENDING_PAYMENT order. Provider webhook confirms
-        or fails payment. Do not assume immediate CONFIRMED status. Token in body refers to provider, not raw card
-        credentials.'
+      description: 'ASSUMPTION: asynchronous payment; response creates PENDING_PAYMENT order. Provider webhook
+        confirms or fails payment. Do not assume immediate CONFIRMED status. Token in body refers to provider,
+        not raw card credentials. If the caller is a guest, issue a cryptographically random, order-scoped
+        guestTrackingToken in the 201 response only. Do not return or log that token in regular order reads.
+        The frontend assembles a UI link with the token in its URL fragment. The guest tracking token expires
+        48h after the order enters a terminal state (COMPLETED/CANCELLED); revoked or expired tokens are rejected.
+        The token is not proof of permission to modify or cancel an order.'
     get:
       tags:
       - Orders
@@ -577,7 +590,7 @@ paths:
       - Orders
       summary: Get order details and tracking status
       operationId: getOrder
-      x-required-roles: CUSTOMER owner / MANAGER / guest with lookup token
+      x-required-roles: CUSTOMER owner / RESTAURANT_MANAGER
       responses:
         '200':
           description: OK
@@ -606,16 +619,10 @@ paths:
         schema:
           type: string
           format: uuid
-      - name: X-Guest-Lookup-Token
-        in: header
-        required: false
-        schema:
-          type: string
       security:
-      - {}
       - bearerAuth: []
-      description: Guest order retrieval requires an opaque secret lookup token; bearer token not obligatory for
-        that mode.
+      description: Full order details require an authenticated owner or manager. Guest tracking uses the separate
+        GET /orders/{orderId}/tracking endpoint; the guest token cannot access this operation.
   /users/me/orders:
     get:
       tags:
@@ -719,7 +726,7 @@ paths:
       - Orders
       summary: Cancel eligible order
       operationId: cancelOrder
-      x-required-roles: CUSTOMER owner / MANAGER / authorized guest
+      x-required-roles: CUSTOMER owner / RESTAURANT_MANAGER
       responses:
         '200':
           description: OK
@@ -755,15 +762,16 @@ paths:
           type: string
           format: uuid
       security:
-      - {}
       - bearerAuth: []
+      description: ' Guest tracking uses the separate GET /orders/{orderId}/tracking endpoint; the guest token
+        cannot access this operation.'
   /orders/{orderId}/payment:
     get:
       tags:
       - Payments
       summary: Read payment status without card data
       operationId: getOrderPayment
-      x-required-roles: CUSTOMER owner / MANAGER / authorized guest
+      x-required-roles: CUSTOMER owner / RESTAURANT_MANAGER
       responses:
         '200':
           description: OK
@@ -793,8 +801,9 @@ paths:
           type: string
           format: uuid
       security:
-      - {}
       - bearerAuth: []
+      description: ' Guest tracking uses the separate GET /orders/{orderId}/tracking endpoint; the guest token
+        cannot access this operation.'
   /payments/webhooks:
     post:
       tags:
@@ -832,8 +841,8 @@ paths:
         schema:
           type: string
       security: []
-      description: Verify HMAC/provider signature, eventId idempotency and the payment/order reference. Unlike user
-        auth, this route uses provider signature verification.
+      description: Verify HMAC/provider signature, eventId idempotency and the payment/order reference. Unlike
+        user auth, this route uses provider signature verification.
   /reservations/availability:
     get:
       tags:
@@ -922,8 +931,8 @@ paths:
       security:
       - {}
       - bearerAuth: []
-      description: Booking operation rechecks overlapping reservations atomically; concurrent conflict -> 409 even
-        if an earlier availability query said available.
+      description: Booking operation rechecks overlapping reservations atomically; concurrent conflict -> 409
+        even if an earlier availability query said available.
     get:
       tags:
       - Reservations
@@ -1000,7 +1009,7 @@ paths:
       - Reservations
       summary: Get reservation detail
       operationId: getReservation
-      x-required-roles: CUSTOMER owner / MANAGER / authorized guest
+      x-required-roles: CUSTOMER owner / RESTAURANT_MANAGER
       responses:
         '200':
           description: OK
@@ -1035,15 +1044,16 @@ paths:
         schema:
           type: string
       security:
-      - {}
       - bearerAuth: []
+      description: ' Guest reservation follow-up access is not defined by the guest ORDER tracking decision;
+        access requires a logged-in owner or manager.'
   /reservations/{reservationId}/cancel:
     post:
       tags:
       - Reservations
       summary: Cancel eligible reservation
       operationId: cancelReservation
-      x-required-roles: CUSTOMER owner / MANAGER / authorized guest
+      x-required-roles: CUSTOMER owner / RESTAURANT_MANAGER
       responses:
         '200':
           description: OK
@@ -1079,8 +1089,9 @@ paths:
           type: string
           format: uuid
       security:
-      - {}
       - bearerAuth: []
+      description: ' Guest reservation follow-up access is not defined by the guest ORDER tracking decision;
+        access requires a logged-in owner or manager.'
   /reservations/{reservationId}/status:
     patch:
       tags:
@@ -1685,14 +1696,64 @@ paths:
           - pdf
       security:
       - bearerAuth: []
-      description: Response Content-Type is text/csv or application/pdf based on query. Binary schema is a compact
-        documentation placeholder.
+      description: Response Content-Type is text/csv or application/pdf based on query. Binary schema is a
+        compact documentation placeholder.
+  /orders/{orderId}/tracking:
+    get:
+      tags:
+      - Orders
+      summary: Track own order using a guest tracking credential
+      operationId: trackGuestOrder
+      description: 'Use Authorization: Bearer <guestTrackingToken> with an opaque secret. Backend verifies
+        order binding, token revocation and expiry. The frontend may show a link like https://restaurant.example/orders/{orderId}/track#token=<secret>;
+        fragments are not transmitted to the server. Client extracts the token and sends it only in the Authorization
+        header. Credential valid until 48h after COMPLETED or CANCELLED; tracking reveals only minimal status
+        data.'
+      x-required-roles: Guest holding valid order-specific tracking token
+      security:
+      - guestTrackingAuth: []
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current order tracking data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderTracking'
+              example:
+                orderId: 123e4567-e89b-12d3-a456-426614174001
+                status: PENDING_PAYMENT
+          headers:
+            Cache-Control:
+              description: Prevent private tracking response caching
+              schema:
+                type: string
+                example: no-store
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    guestTrackingAuth:
+      type: http
+      scheme: bearer
+      description: Opaque order-specific guest tracking credential, independent of user JWT. Only accepted
+        by GET /orders/{orderId}/tracking. Issued once for a guest order at creation; expires 48 hours after
+        order enters COMPLETED or CANCELLED. Never grant access to delivery address, contact details, payment
+        information or mutations.
   responses:
     Error400:
       description: Invalid request format
@@ -2406,4 +2467,88 @@ components:
           format: uuid
       required:
       - driverId
+      additionalProperties: false
+    OrderCreated:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - CONFIRMED
+          - PREPARING
+          - READY
+          - COMPLETED
+          - CANCELLED
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        deliveryAddress:
+          $ref: '#/components/schemas/Address'
+        totalAmountMinor:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          enum:
+          - PLN
+        paymentStatus:
+          type: string
+          enum:
+          - PENDING
+          - SUCCEEDED
+          - FAILED
+          - REFUNDED
+        estimatedDeliveryAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        guestTrackingToken:
+          type: string
+          minLength: 32
+          description: Secret, random opaque credential, provided only once when an unauthenticated customer
+            creates an order. The client must not log or persist the token in analytics. Construct the tracking
+            URL with a fragment on the client; do not send credential in URL query or API path.
+      required:
+      - orderId
+      - status
+      - items
+      - deliveryAddress
+      - totalAmountMinor
+      - currency
+      - paymentStatus
+      - createdAt
+      additionalProperties: false
+      description: Response to createOrder. Guest orders also receive a one-time guestTrackingToken. This credential
+        MUST NOT be included in any subsequent read response.
+    OrderTracking:
+      type: object
+      description: Minimal data visible to a holder of the guest tracking token. No personal data, address,
+        item prices or payment data.
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - CONFIRMED
+          - PREPARING
+          - READY
+          - COMPLETED
+          - CANCELLED
+        estimatedDeliveryAt:
+          type: string
+          format: date-time
+          description: Estimated delivery timestamp if available.
+      required:
+      - orderId
+      - status
       additionalProperties: false
