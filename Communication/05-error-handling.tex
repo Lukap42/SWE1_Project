@@ -1,0 +1,30 @@
+\subsection{HTTP Error Handling}\label{sec:comm-errors}
+The API uses HTTP status codes together with a shared structured error representation. Each application should translate a failed response into a clear user-facing message without exposing private data or internal implementation details.
+
+\begingroup\small
+\begin{longtable}{@{}p{0.19\linewidth}p{0.72\linewidth}@{}}
+\toprule HTTP code & Typical interpretation \\ \midrule
+\texttt{400} & Invalid syntax, missing or malformed request field. \\
+\texttt{401} & Authentication missing or invalid, when a protected resource requires identity. \\
+\texttt{403} & Authenticated caller lacks the required role or resource permission. \\
+\texttt{404} & Requested resource is not found (or access is intentionally not disclosed). \\
+\texttt{409} & Conflict with current state, for example a simultaneous reservation or driver assignment. \\
+\texttt{422} & Well-formed request fails business validation. \\
+\texttt{503} & Service temporarily unavailable, including unavailable dependencies where applicable. \\
+\bottomrule\end{longtable}\endgroup
+
+\paragraph{Common JSON representation (Error).}
+\begin{lstlisting}
+{
+  "error": {
+    "code": "RESERVATION_CONFLICT",
+    "message": "No table available for the selected slot",
+    "details": {}
+  }
+}
+\end{lstlisting}
+The example above is illustrative; the exact application error-code vocabulary is not yet fixed. Error responses should be scoped to each endpoint rather than copied indiscriminately to every operation. In particular, the current OpenAPI draft documents no \texttt{401} response for invalid credentials at \texttt{POST /auth/login}; this should be corrected when the API is finalized.
+
+\paragraph{Guest tracking failures.} An absent, expired, revoked or invalid guest tracking token yields \texttt{401}. When revealing whether an order exists would disclose information, the backend may respond with \texttt{404}. No guest token is sufficient to invoke order cancellation, payment-detail access or full order-detail retrieval. The customer interface should show a neutral message explaining that the link is invalid or has expired without leaking the underlying order record.
+
+\paragraph{Retry and idempotency.} Network failures make an outcome ambiguous. Clients should not blindly repeat non-idempotent operations. Order creation requires \texttt{Idempotency-Key}; payment webhooks should be deduplicated using \texttt{eventId}. For booking conflicts and payment timeouts, the application must report the known current state rather than assume that the operation was completed or cancelled.

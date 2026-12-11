@@ -1,0 +1,20 @@
+\subsection{Contract Consistency and Outstanding Decisions}\label{sec:comm-consistency}
+This chapter follows the updated \texttt{api/openapi.yaml} (39 operations and 35 component schemas) and the existing endpoint inventory. It records the current contract, not implementation results. The following decisions must be settled jointly so that the published text, OpenAPI source, sequence diagrams, class model and user stories tell the same story.
+
+\begingroup\small
+\begin{longtable}{@{}p{0.23\linewidth}p{0.68\linewidth}@{}}
+\toprule Area & Outstanding requirement or inconsistency \\ \midrule
+Guest access & Guest order tracking uses a separate opaque token, read-only endpoint and terminal-state expiry at 48 hours. Guest reservation follow-up still needs a distinct policy. \\
+Payment & Complete the provider initiation, retries, timeouts, signature verification, refunds and reconciliation contract. \\
+Delivery creation & Specify the internal trigger and atomicity for creating a Delivery from an order. \\
+Status synchronization & Align Delivery.DELIVERED with the order COMPLETED state; prevent contradictions. \\
+Reservation policy & Define local timezone, reservation duration and non-overlap rules. \\
+Role administration & Specify who can assign roles, particularly ADMIN and RESTAURANT\_OWNER. \\
+Financial records & Define cost sources, refunds, accounting periods and consistency guarantees. \\
+HTTP responses & Remove implausible generic errors from particular operations and add missing login failure handling. \\
+Output formats & Declare PDF and CSV media types explicitly for the report export endpoint. \\
+\bottomrule\end{longtable}\endgroup
+
+\paragraph{Confirmed guest-order decision.} A guest must be able to track an order without an account. The frontend provides a safe link whose fragment carries a high-entropy secret; the backend accepts the secret only through the dedicated guest tracking Bearer scheme. The response is limited to order status and optional estimated delivery time. Access expires 48 hours after \texttt{COMPLETED} or \texttt{CANCELLED}. This decision adds one endpoint, updates the 201 order-creation schema and requires a guest-tracking branch in the sequence diagrams.
+
+\paragraph{Traceability and review procedure.} For each externally visible operation, the team should verify that the path and method match OpenAPI, that request and response fields match their referenced schemas, that the required identity and authorization rule is implemented by the backend, and that each essential success/failure interaction appears in the corresponding sequence diagram. Changes to any of these contracts must be propagated to all linked artifacts. This consistency review is required before the chapter can be treated as an implementation-ready specification.

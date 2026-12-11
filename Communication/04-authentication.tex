@@ -1,0 +1,27 @@
+\subsection{Authentication and Authorization}\label{sec:comm-auth}
+The API describes HTTP Bearer authentication using the \texttt{bearerAuth} security scheme. After a successful \texttt{POST /auth/login}, the response schema \texttt{LoginResult} contains \texttt{accessToken}, \texttt{tokenType} (\texttt{Bearer}) and \texttt{expiresInSeconds}. Secured requests send \texttt{Authorization: Bearer <access-token>} over HTTPS. The backend must verify the token and the permissions associated with its subject; the presence of a token is not sufficient authorization.
+
+\paragraph{Role-based permissions.} Public menu browsing, account registration and login need no prior login. Creating an order or reservation is allowed for a guest or an authenticated customer in the current API. Restricted operations include menu editing by management, delivery assignment by management, assigned-delivery access by drivers, and financial reports by the restaurant owner. A proposed \texttt{ADMIN} role exists in \texttt{RoleUpdate}; the governance rules for granting it are not yet final.
+
+\begingroup\small
+\begin{longtable}{@{}p{0.52\linewidth}p{0.38\linewidth}@{}}
+\toprule Operation & Contractually documented access \\ \midrule
+\texttt{GET /menu} & Public \\
+\texttt{POST /orders} & Guest / Customer \\
+\texttt{GET /orders/\{orderId\}/tracking} & Guest with order-specific tracking token \\
+\texttt{POST /reservations} & Guest / Customer \\
+\texttt{GET /reservations} & Restaurant Manager \\
+\texttt{POST /deliveries/\{deliveryId\}/assignments} & Restaurant Manager \\
+\texttt{GET /drivers/me/deliveries} & Delivery Driver \\
+\texttt{GET /reports/financial/monthly} & Restaurant Owner \\
+\texttt{PATCH /users/\{userId\}/role} & Privileged Admin or authorized Manager (decision pending) \\
+\bottomrule\end{longtable}
+\endgroup
+
+\paragraph{Resource ownership.} Reading a customer's own order or reservation is not merely a role check: the backend must determine whether the authenticated customer owns the object. For drivers, the backend must confirm that the delivery is assigned to the caller. A user-supplied UUID must never be treated as permission to read the resource.
+
+\paragraph{Guest tracking authorization.} The system issues a high-entropy, order-scoped opaque credential when an unauthenticated customer creates an order. It is returned only once, in \texttt{OrderCreated.guestTrackingToken}. The browser can construct the tracking URL with the credential in a URL fragment; the frontend extracts it and sends it through the \texttt{Authorization: Bearer} header to \texttt{GET /orders/\{orderId\}/tracking}. The dedicated \texttt{guestTrackingAuth} security definition is distinct from the user-login JWT \texttt{bearerAuth}. The secret must be verified server-side, bound to the exact order, stored only in hashed form where feasible, and excluded from logs and analytics. It expires 48 hours after the order enters a terminal status (\texttt{COMPLETED} or \texttt{CANCELLED}); compromise must allow revocation. Guest tracking does not allow full order-detail reads, payment-detail reads, cancellation or any staff operations. The token must not be inferred from the UUID.
+
+\paragraph{Guest reservations.} The order tracking decision does not authorize public access to reservation detail or cancellation endpoints. These require authenticated ownership or management privileges until the team defines a separate guest-reservation credential policy.
+
+\paragraph{Service authentication.} The payment webhook does not use a customer's Bearer token. It is authenticated independently by the required provider signature header. The signing algorithm and verification procedure must be specified after the provider integration is chosen.

@@ -1,0 +1,67 @@
+\subsection{REST API Design}\label{sec:comm-rest}
+The REST interface is versioned under the base path \texttt{/api/v1} and documented using OpenAPI 3.0.3. The canonical machine-readable source is \texttt{api/openapi.yaml}. The tables below are generated from the 39 operations contained in that specification. HTTP methods have their standard semantics: \texttt{GET} retrieves a representation, \texttt{POST} creates a resource or performs an explicitly modeled operation, \texttt{PATCH} partially updates a resource, and \texttt{DELETE} removes it from the current offering (possibly by soft deletion).
+\paragraph{Encoding and shared conventions.} Most bodies use \texttt{application/json}; public endpoints and authenticated endpoints must be distinguished. Identifiers are UUID-formatted strings; amounts use integer minor currency units, with \texttt{PLN} as the documented currency. Dates use \texttt{YYYY-MM-DD}, times \texttt{HH:MM}, and event timestamps ISO 8601 date-time strings with an offset. List endpoints may accept \texttt{limit} and \texttt{cursor} and return \texttt{nextCursor}. The order-creation operation requires an \texttt{Idempotency-Key} header.
+\paragraph{API inventory.} Table entries below summarize the published operations; they are not an independent replacement for the request/response definitions in OpenAPI.
+\paragraph{Menu (5 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{GET} & \texttt{/menu} & List available menu items \\
+\texttt{GET} & \texttt{/menu/\{dishId\}} & Get available dish \\
+\texttt{POST} & \texttt{/menu/items} & Create menu item \\
+\texttt{PATCH} & \texttt{/menu/items/\{dishId\}} & Update menu item \\
+\texttt{DELETE} & \texttt{/menu/items/\{dishId\}} & Remove menu item from live offer (soft delete) \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Accounts (6 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{POST} & \texttt{/auth/register} & Register customer account \\
+\texttt{POST} & \texttt{/auth/login} & Authenticate and obtain access token \\
+\texttt{POST} & \texttt{/auth/logout} & Invalidate authenticated session \\
+\texttt{GET} & \texttt{/users/me} & Get current profile \\
+\texttt{GET} & \texttt{/users} & List staff accounts \\
+\texttt{PATCH} & \texttt{/users/\{userId\}/role} & Modify employee role \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Orders (7 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{POST} & \texttt{/orders} & Place food order and initiate payment \\
+\texttt{GET} & \texttt{/orders} & List operational orders \\
+\texttt{GET} & \texttt{/orders/\{orderId\}} & Get authenticated order details \\
+\texttt{GET} & \texttt{/orders/\{orderId\}/tracking} & Guest tracking with order-scoped token \\
+\texttt{GET} & \texttt{/users/me/orders} & List previous customer orders \\
+\texttt{PATCH} & \texttt{/orders/\{orderId\}/status} & Update fulfillment status \\
+\texttt{POST} & \texttt{/orders/\{orderId\}/cancel} & Cancel eligible order \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Payments (2 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{GET} & \texttt{/orders/\{orderId\}/payment} & Read payment status without card data \\
+\texttt{POST} & \texttt{/payments/webhooks} & Receive verified payment provider event \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Reservations (7 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{GET} & \texttt{/reservations/availability} & Check reservation availability \\
+\texttt{POST} & \texttt{/reservations} & Create a reservation atomically \\
+\texttt{GET} & \texttt{/reservations} & List upcoming reservations \\
+\texttt{GET} & \texttt{/reservations/\{reservationId\}} & Get reservation detail \\
+\texttt{POST} & \texttt{/reservations/\{reservationId\}/cancel} & Cancel eligible reservation \\
+\texttt{PATCH} & \texttt{/reservations/\{reservationId\}/status} & Set reservation completed or no-show \\
+\texttt{GET} & \texttt{/reservations/trends} & Get reservation trends \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Deliveries (8 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{GET} & \texttt{/deliveries/unassigned} & List unassigned deliveries \\
+\texttt{GET} & \texttt{/drivers/available} & List available drivers and workload \\
+\texttt{POST} & \texttt{/deliveries/\{deliveryId\}/assignments} & Assign delivery to driver \\
+\texttt{GET} & \texttt{/drivers/me/deliveries} & List deliveries assigned to logged-in driver \\
+\texttt{GET} & \texttt{/deliveries/\{deliveryId\}} & Get delivery detail \\
+\texttt{PATCH} & \texttt{/deliveries/\{deliveryId\}/status} & Advance delivery lifecycle \\
+\texttt{POST} & \texttt{/deliveries/\{deliveryId\}/reassign} & Reassign delivery to a different driver \\
+\texttt{GET} & \texttt{/deliveries/\{deliveryId\}/route} & Get proposed delivery route \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Reports (4 operations).}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{@{}p{0.1\linewidth}p{0.49\linewidth}p{0.32\linewidth}@{}}\toprule Method & Path & Purpose \\ \midrule
+\texttt{GET} & \texttt{/reports/orders/popular-dishes} & Count popular dishes in period \\
+\texttt{GET} & \texttt{/reports/financial/monthly} & Get monthly earnings and cost breakdown \\
+\texttt{GET} & \texttt{/reports/financial/comparison} & Compare monthly financial reports \\
+\texttt{GET} & \texttt{/reports/financial/export} & Export monthly CSV/PDF financial report \\
+\bottomrule\end{longtable}\endgroup
+\paragraph{Guest tracking endpoint.} A guest creating an order receives a one-time opaque \texttt{guestTrackingToken}. A dedicated read-only \texttt{GET /orders/\{orderId\}/tracking} accepts the token in the \texttt{Authorization: Bearer} header and returns only \texttt{orderId}, \texttt{status} and (when known) \texttt{estimatedDeliveryAt}. The token expires 48 hours after the order enters \texttt{COMPLETED} or \texttt{CANCELLED}. The normal order detail, payment and cancellation endpoints still require a registered, authorized user.\par
+\paragraph{HTTP success codes.} The API uses \texttt{200 OK} for many reads and updates, \texttt{201 Created} when a resource is created, and \texttt{204 No Content} for operations such as deletion and webhook acknowledgement. For \texttt{POST /orders}, a \texttt{201} response means that an order resource was created; its initial state may be \texttt{PENDING\_PAYMENT}, which does not imply a completed payment.
+\paragraph{Interface boundaries.} The public OpenAPI specification covers client-to-backend calls and the payment webhook. It does not specify a separate database wire protocol, a complete payment-provider initiation API or notification/routing provider contracts. These must not be presented as already defined REST endpoints.

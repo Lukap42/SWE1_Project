@@ -1,0 +1,22 @@
+\subsection{Communication Scenarios and Sequence Diagrams}\label{sec:comm-sequences}
+The editable diagrams are maintained in \texttt{Sequence Diagrams/restaurant-sequences.drawio}. The current diagram package groups the original 38 public operations into ten process-level diagrams; the newly added guest tracking endpoint increases the API to 39 operations and still needs an additional message branch in the order-tracking diagram. Their purpose is to show message order and responses between participating components, including the principal abnormal branches. They should not reproduce all internal conditions already captured in Activity or State Diagrams.
+
+\paragraph{Order and payment.} The customer submits \texttt{POST /orders} with an idempotency key. The backend validates and persists an order in \texttt{PENDING\_PAYMENT}, and asynchronous verified payment events subsequently determine whether the payment succeeds. Failure cases include rejected payment, duplicate submission, external timeout and inability to reconcile the outcome. The provider initiation protocol is not yet fully documented; the diagram must identify it as an external interface rather than a finalized public endpoint.
+
+\paragraph{Guest order tracking.} After guest order creation, the backend returns a one-time \texttt{guestTrackingToken}. The customer interface composes a frontend link with a URL-fragment secret. Opening that link triggers \texttt{GET /orders/\{orderId\}/tracking} using \texttt{guestTrackingAuth}, followed by a minimal status response. The alternative branch covers invalid or expired credentials (\texttt{401}), inaccessible orders (\texttt{404}), and optional revocation. The terminal-state transition starts a 48-hour expiry window. The corresponding sequence diagram must be extended to include this new operation.
+
+\paragraph{Table reservation.} A customer may check \texttt{GET /reservations/availability}, then submit \texttt{POST /reservations}. The backend re-evaluates the time slot atomically. One of two simultaneous conflicting requests succeeds; the other receives \texttt{409 Conflict}. Invalid contact information or time values lead to validation errors. The duration and timezone rules must be defined to make this behavior precise.
+
+\paragraph{Delivery assignment and execution.} A manager reads unassigned deliveries and available drivers, then requests an assignment. The backend must reject a duplicate assignment or an unavailable driver. The driver accesses \texttt{GET /drivers/me/deliveries} and updates the state through \texttt{PATCH /deliveries/\{deliveryId\}/status}. The transition from delivered delivery to completed order is not yet specified and should be synchronized consistently across the system.
+
+\paragraph{Role-restricted reporting.} The owner requests \texttt{GET /reports/financial/monthly}, providing \texttt{month} in query parameters and a Bearer access token. The backend authorizes the owner's role, aggregates financial records and returns \texttt{MonthlyFinancialReport}. The diagram should show both success and access-denied branches. Financial data acquisition and refund handling must be decided separately.
+
+\paragraph{Remaining process coverage.} The existing diagrams also depict menu browsing and maintenance, account/role handling, order tracking, reservation management, and reporting/export. In the complete final specification every message label must be cross-checked against the current OpenAPI path and response code. Public REST calls, internal domain operations and external provider interactions must remain visually distinguishable.
+
+% Figures can be included here once the team has reviewed/exports the diagrams.
+% Example (requires graphicx and a PDF stored in Communication/figures):
+% \begin{figure}[htbp]
+%   \centering
+%   \includegraphics[width=\linewidth]{Communication/figures/order-payment.pdf}
+%   \caption{Order creation and asynchronous payment confirmation.}
+% \end{figure}
