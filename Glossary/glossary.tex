@@ -1,0 +1,56 @@
+% Glossary — Restaurant Management System, Checkpoint 5
+% Standalone chapter fragment; no package dependencies.
+\section{Glossary}
+\label{sec:glossary}
+
+The following terms are used consistently throughout the Restaurant Management System specification. They describe the project's business concepts, participating roles, and communication conventions.
+
+\subsection{Business and User Terms}
+\begin{description}
+  \item[Customer] A person who browses the restaurant menu, places food orders, or requests table reservations. The main customer functions can be used without creating an account.
+  \item[Guest Customer] A customer who uses the application without a registered account. A guest may track an order using an order-specific access token.
+  \item[Restaurant Manager] A staff member responsible for upcoming reservations, driver assignments, menu management, and operational information, subject to access permissions.
+  \item[Delivery Driver] A staff member who views and completes deliveries assigned to them.
+  \item[Restaurant Owner] A user who accesses revenue, cost, and other financial reporting features.
+  \item[Menu Item (Dish)] A food item offered by the restaurant, identified by a unique identifier and described by a name, price, and availability.
+  \item[Order] A customer's request to purchase specified menu items for delivery. It is associated with order details, a payment state, and an order-processing state.
+  \item[Reservation] A booking for a table at a selected date and time for a specified amount of people, subject to availability.
+  \item[Double Booking] A situation in which two conflicting reservations are confirmed for the same table over overlapping time periods. The system must prevent it.
+  \item[Delivery] The fulfillment task that transports an order to the customer's address. It has its own assignment and delivery status.
+  \item[Driver Assignment] The association of a delivery with an available driver by an authorized restaurant manager.
+  \item[Financial Report] A summary of restaurant revenue and costs, typically grouped by a selected month and cost or earnings category.
+  \item[MoSCoW] A method of prioritizing requirements as Must Have, Should Have, Could Have, or Won't Have.
+  \item[User Story] A requirement written from a user's perspective, describing the role, desired function, and its business value.
+  \item[Acceptance Criterion] A verifiable condition that determines whether a requirement has been satisfied.
+\end{description}
+
+\subsection{Architecture and Communication Terms}
+\begin{description}
+  \item[Client Application] A user-facing application that sends requests to the backend and presents results to a customer, manager, driver, or owner.
+  \item[Backend] The server-side component responsible for enforcing business rules, validating requests, checking permissions, and coordinating data access and integrations.
+  \item[REST API] The HTTP-based interface through which the system's components exchange requests and responses concerning resources.
+  \item[Endpoint] A combination of an HTTP method and a resource path, such as \texttt{POST /orders}.
+  \item[HTTP Method] An operation type used in an API request. For example, GET retrieves, POST creates or initiates an operation, PATCH partially updates, and DELETE removes a resource.
+  \item[JSON] JavaScript Object Notation, the structured data format used for most API request and response bodies.
+  \item[Message Schema] A specification of the structure, field types, required values, and constraints of a message exchanged through the API.
+  \item[OpenAPI] A machine-readable standard used to describe HTTP endpoints, message schemas, response codes, and authentication requirements. The project keeps this specification in \texttt{openapi.yaml}.
+  \item[UUID] Universally Unique Identifier, used as an opaque identifier for business entities such as orders, reservations, dishes, and users.
+  \item[ISO 8601] A standard representation used for dates and timestamps, including timezone offsets where applicable.
+  \item[Amount in Minor Units] A monetary amount represented as an integer number of the currency's smallest units; for PLN this means grosze.
+  \item[HTTP Status Code] A numeric response code indicating the result of a request, such as 201 (created), 401 (not authenticated), 403 (forbidden), or 409 (conflict).
+  \item[Idempotency Key] A client-supplied request identifier that allows the server to recognize repeated submissions of an operation and avoid unintended duplicate processing.
+  \item[Pagination] A way of returning a large collection in smaller parts, using parameters such as \texttt{limit} and \texttt{cursor}.
+\end{description}
+
+\subsection{Security and Integration Terms}
+\begin{description}
+  \item[Authentication] The process of establishing the identity of a user or service.
+  \item[Authorization] The process of deciding whether an identified user or service may execute a particular operation or access a specific resource.
+  \item[Role-Based Access Control (RBAC)] An approach that grants or restricts operations based on assigned user roles; additional resource ownership or assignment checks may still be necessary.
+  \item[Bearer Token] A credential supplied in an HTTP \texttt{Authorization} header to access protected API operations.
+  \item[Guest Tracking Token] An order-specific secret credential that allows a guest customer to retrieve limited tracking information for one order. It expires 48 hours after the order is delivered or cancelled.
+  \item[HTTPS] HTTP communication protected using TLS, used to secure communication between clients, the backend, and relevant services.
+  \item[Payment Provider] An external service responsible for processing and reporting the outcome of an order payment.
+  \item[Webhook] An HTTP request sent by an external service to the backend to communicate an event, such as a payment status update.
+  \item[Notification Service] A service used to deliver confirmations or other messages related to orders or reservations.
+\end{description}
