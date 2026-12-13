@@ -1,0 +1,73 @@
+% Checkpoint 5 -- System Components and Internal Workings
+% Include in the team's master document after System Overview.
+% Describes the specified logical architecture, not an implemented deployment.
+\section{System Components and Internal Workings}
+\label{sec:system-components}
+
+\subsection{Architectural Approach}
+The Restaurant Management System is specified as a client--server application in which role-specific user interfaces communicate with a central backend through an HTTPS-based REST API. JSON is the primary format for the exchange of structured data. The backend is responsible for validation, access control, coordination of business operations and persistent storage. The interfaces, backend and database in this section are \emph{logical components}; the specification does not require each interface or backend responsibility to become a separately deployed service.
+
+The system supports four principal user roles: Customer, Restaurant Manager, Delivery Driver and Restaurant Owner. These roles determine which business operations are made available and which information may be accessed. A privileged \texttt{ADMIN} value additionally appears in the current API role enumeration, but the precise administration policy remains a design decision. For the concrete public operations and message formats, the authoritative interface contract is \texttt{api/openapi.yaml}.
+
+\subsection{Client-Facing Components}
+\subsubsection{Customer Interface}
+The customer-facing interface presents available menu items and their prices, collects orders and delivery details, and allows customers to request table reservations. Optional account-related features include registration, order history and authenticated order lookup. A customer may place an order without registering. For such an order the application may present a secure tracking link associated with a limited, order-scoped guest credential.
+
+The client presents server results and validation feedback, but it does not determine final prices, reservation availability, payment success or access permissions. These decisions belong to the backend. In particular, a displayed indication that a table is available is not itself a confirmed reservation.
+
+\subsubsection{Restaurant Management Interface}
+The management interface supports reviewing upcoming reservations, assigning unassigned deliveries to available drivers, maintaining menu items and prices, and accessing operational statistics. When presenting drivers for assignment, it may show the number of already planned deliveries, as required by the user stories. Privileged actions are checked again by the backend, regardless of which controls are shown in the interface.
+
+\subsubsection{Delivery Driver Interface}
+The driver interface retrieves deliveries assigned to the signed-in driver and allows supported status updates. Its information is restricted to the driver's authorized assignments. Optional routing support may present a suggested route, but the project has not chosen a concrete map or routing provider.
+
+\subsubsection{Restaurant Owner Interface}
+The owner interface requests monthly financial reports and, where the corresponding optional functionality is provided, comparisons between months or report exports. It displays the backend's financial aggregates rather than calculating an independent version of the restaurant's accounts.
+
+\subsection{Backend Responsibilities and Processing}
+The following responsibilities describe the internal workings required by the published business scenarios. They represent logical modules within the backend, not a prescribed microservice decomposition.
+
+\subsubsection{Request Handling and Authorization}
+The backend receives an HTTP request, validates its structure and input fields, identifies the applicable authentication method, checks role- and resource-level permissions, and then performs the requested operation. Successful responses use the schema associated with the endpoint; rejected operations use the documented HTTP status and error representation.
+
+Registered users authenticate through the documented account endpoints and use Bearer credentials on protected requests. Ownership and assignment checks supplement role checks: knowing an order, delivery or reservation identifier must not be sufficient to gain unauthorized access. The guest order-tracking credential is separate from the normal user-session token, and only authorizes the limited tracking operation for its own order.
+
+\subsubsection{Menu Management}
+The menu responsibility reads the current dishes, their prices and availability flags. Customer menu views show items available for ordering. Authorized menu-management requests create, modify or remove dishes from the offer. Price values in the API are expressed as integer minor currency units, with the current contract using \texttt{PLN}. A submitted order must be validated against authoritative menu data rather than prices supplied by the customer's browser.
+
+\subsubsection{Order and Payment Coordination}
+Order submission carries requested dish identifiers and quantities, delivery address, contact data and a payment-method token. The backend validates the request, constructs the order items and calculated total, and records the order's processing and payment state. The API distinguishes the \texttt{Order} business status from \texttt{Payment} status; a pending payment is therefore not equivalent to a confirmed paid order.
+
+The defined order statuses are \texttt{PENDING\_PAYMENT}, \texttt{CONFIRMED}, \texttt{PREPARING}, \texttt{READY}, \texttt{COMPLETED} and \texttt{CANCELLED}. The defined payment statuses are \texttt{PENDING}, \texttt{SUCCEEDED}, \texttt{FAILED} and \texttt{REFUNDED}. Payment events enter through \texttt{POST /payments/webhooks}; their authenticity and replay resistance must be verified before an event changes stored payment information. The API does not yet fully specify provider-side payment initialization, retries or refunds, so this section does not assume a particular implementation of those operations.
+
+After order creation, a guest may receive a one-time tracking token in the creation response. The dedicated \texttt{GET /orders/\{orderId\}/tracking} operation returns only the order identifier, current order status and optional estimated delivery time. A guest token remains valid no longer than 48 hours after the corresponding order reaches \texttt{COMPLETED} or \texttt{CANCELLED}; it does not grant access to full order contents, payment details or modification endpoints.
+
+\subsubsection{Reservation Coordination}
+A reservation request supplies a date, time, \texttt{amountOfPeople} and customer contact details. Availability is checked against reservations associated with restaurant tables. The backend must enforce the no-double-booking rule at the time the reservation is committed: two concurrent requests cannot both confirm conflicting use of the same table. A separate availability query is informative and cannot substitute for this protected final check.
+
+The current API models reservation states as \texttt{PENDING}, \texttt{CONFIRMED}, \texttt{CANCELLED}, \texttt{COMPLETED} and \texttt{NO\_SHOW}. Rules for the exact duration of a reservation, local timezone and overlap detection still require agreement with the team. No database-specific locking or transaction technique is prescribed here.
+
+\subsubsection{Delivery Assignment and Status}
+A delivery is associated with an order and may initially have no assigned driver. Managers can inspect unassigned deliveries, inspect available drivers and create or change an assignment. The driver's personal delivery list contains only authorized assignments. The documented delivery statuses are \texttt{UNASSIGNED}, \texttt{ASSIGNED}, \texttt{PICKED\_UP}, \texttt{IN\_TRANSIT}, \texttt{DELIVERED} and \texttt{FAILED}.
+
+Delivery updates are stored and made available to other authorized system views. The detailed rule for creating a delivery after an order is placed, as well as synchronization between \texttt{DELIVERED} and order \texttt{COMPLETED}, must be defined consistently in the final class, state and sequence diagrams. This specification does not claim that a particular automatic transition has already been selected.
+
+\subsubsection{Reporting and Statistics}
+Reporting requests read business data and return sales counts for dishes, monthly financial figures and optional trend, comparison or export results. Financial responses distinguish revenue, cost, net amount and categorized costs. Although these response structures are defined, the underlying source of costs, treatment of refunds and accounting cutoffs require a joint decision before financial outputs can be implemented consistently.
+
+\subsection{Persistence and External Integration}
+Persistent storage holds the data required by the business objects, including users, dishes, orders and their items, payments, reservations, deliveries, assignments and the data needed for reporting. Guest tracking requires an order-bound token verifier and sufficient expiry/revocation metadata; the raw tracking secret should not be exposed through general read operations. This is a conceptual storage requirement rather than a physical database schema.
+
+The architecture also anticipates external payment and notification capabilities. The payment webhook is included in the public API contract, whereas provider-specific protocols and notification contracts are not fully specified. Optional delivery routing similarly depends on a provider or route representation that has not been selected. These integrations are therefore extension points, not documented independent system components with invented endpoints.
+
+\subsection{Illustrative End-to-End Processing}
+The following examples explain how the responsibilities fit together; exact message schemas and response codes are specified in the REST API chapter.
+
+\paragraph{Placing an order.} The customer interface retrieves the menu, submits selected items with address, contact information and payment token, and receives the stored order representation. The backend validates items and pricing, coordinates the payment state and persists the resulting order. Later payment events and authorized status changes update the information used by customer tracking and staff views.
+
+\paragraph{Making a reservation.} The customer optionally checks availability and submits a reservation request. The backend re-evaluates the table constraint while saving the reservation, then returns either a successful reservation or an error. A reservation is not guaranteed by the preceding availability query alone.
+
+\paragraph{Completing a delivery.} A manager assigns a delivery to an available driver. The driver retrieves the assigned work and subsequently reports a delivery status. The backend checks that the driver is authorized for the assignment and persists the update so it can be reflected in the appropriate operational views.
+
+\subsection{Design Constraints and Open Decisions}
+The final system specification must align these internal responsibilities with the class, activity, state and sequence diagrams. In particular, the team still needs to settle deployment boundaries, reservation timing rules, the delivery-creation trigger, order/delivery status synchronization, payment provider interactions, reporting data sources and the precise powers of the optional \texttt{ADMIN} role. These are deliberately recorded as unresolved decisions rather than presented as implemented behavior.

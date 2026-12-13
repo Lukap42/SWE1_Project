@@ -1,0 +1,79 @@
+% Checkpoint 5 -- Key Business Objects
+% Include in the team's master document after System Components.
+% Object fields follow the current OpenAPI contract; relations are conceptual.
+\section{Key Business Objects}
+\label{sec:business-objects}
+
+\subsection{Purpose and Model Boundaries}
+The Restaurant Management System works with a small set of business objects that represent the restaurant's offer, customers and employees, orders, table reservations, payments, deliveries and financial records. This section explains each object's responsibilities, relevant data and relationships, and the business constraints that govern its use. Names and externally visible attributes are based on the current \texttt{api/openapi.yaml} schemas. These schemas are request and response representations, not a complete physical database design or a substitute for the team's class diagram.
+
+Most primary resource identifiers in the API are UUID-formatted strings. References between objects are used to connect related business operations; the storage-layer cardinalities and database constraints must be reviewed together with the final class model.
+
+\subsection{User and Access Role}
+A \textbf{User} is an authenticated account used by a customer or authorized employee. Its API representation includes \texttt{userId}, \texttt{email} and \texttt{role}. The principal business roles are \texttt{CUSTOMER}, \texttt{RESTAURANT\_MANAGER}, \texttt{DELIVERY\_DRIVER} and \texttt{RESTAURANT\_OWNER}. The API also defines \texttt{ADMIN}, whose permissions have not yet been agreed as a separate user-story role.
+
+A registered user can authenticate using login credentials; passwords are not part of the public \texttt{User} representation and must be securely handled. Not every customer operation requires an account: guest order submission and limited order tracking are permitted without a normal authenticated user session. Therefore, the presence of a customer account must not be assumed for every order or reservation.
+
+\subsection{Dish and Menu Offer}
+A \textbf{Dish} represents an item offered by the restaurant. Its externally defined attributes include \texttt{dishId}, \texttt{name}, \texttt{priceAmountMinor}, \texttt{currency} and \texttt{available}. The current API specifies \texttt{PLN} as the currency value. An availability flag determines whether a dish can be presented as currently available on the public menu.
+
+Managers with suitable permissions can create, edit or remove menu items. An order references dishes through its selected items, but a historical order must preserve the purchased item name and unit price rather than relying solely on future changes to the menu. This distinction is supported by the separate \texttt{Dish} and \texttt{OrderItem} API schemas.
+
+\subsection{Order and Order Item}
+An \textbf{Order} represents a customer's submitted food purchase request and its progress through restaurant processing. The API includes \texttt{orderId}, \texttt{status}, \texttt{items}, \texttt{deliveryAddress}, \texttt{totalAmountMinor}, \texttt{currency}, \texttt{paymentStatus} and \texttt{createdAt}; \texttt{estimatedDeliveryAt} may also be present. The order can be created by a guest, so a registered-account relationship is not mandatory for all orders.
+
+An \textbf{OrderItem} represents a selected dish within a particular order. It retains \texttt{dishId}, the dish \texttt{name}, \texttt{quantity} and \texttt{unitPriceAmountMinor}. The order-creation message initially supplies a dish identifier and quantity; the stored order representation includes the price and display name established during processing. An order contains one or more requested items, and its total is derived from the accepted items under the backend's pricing rules.
+
+The order lifecycle is expressed through the values \texttt{PENDING\_PAYMENT}, \texttt{CONFIRMED}, \texttt{PREPARING}, \texttt{READY}, \texttt{COMPLETED} and \texttt{CANCELLED}. Order status describes operational progress. It must not be confused with the payment status or the delivery status, which are separately represented. Valid transitions and the responsible actors must be consistent with the final state diagram.
+
+\subsection{Payment}
+A \textbf{Payment} records information about a payment associated with an order. The API includes \texttt{paymentId}, \texttt{orderId}, \texttt{status}, \texttt{amountMinor} and \texttt{currency}. The defined values of \texttt{status} are \texttt{PENDING}, \texttt{SUCCEEDED}, \texttt{FAILED} and \texttt{REFUNDED}. The order representation additionally carries a summarized \texttt{paymentStatus}.
+
+The \texttt{orderId} associates a payment record with the order it concerns. External status notifications are represented by a \texttt{PaymentWebhook} message containing an \texttt{eventId}, payment and order identifiers, and the new reported status. Such events require authentication/integrity checks and protection against duplicate processing. The final design must determine the permitted number of payment attempts per order and the full refund procedure; these relationships cannot be inferred solely from the current API schemas.
+
+\subsection{Contact and Address}
+A \textbf{Contact} value provides customer contact information for operations such as orders and reservations. The current schema requires \texttt{name} and \texttt{phone}, with optional \texttt{email}. An \textbf{Address} consists of \texttt{street}, \texttt{city}, \texttt{postalCode} and \texttt{country}. Addresses are used in order and delivery information.
+
+These are reusable value structures rather than independently identified resources in the documented API. They should be validated as input and exposed only to authorized users because they may contain personal information. A delivery address associated with an existing order should not be silently replaced by subsequent account or address changes.
+
+\subsection{Table Reservation}
+A \textbf{Reservation} represents a request to use a restaurant table at a selected date and time. Its API fields include \texttt{reservationId}, \texttt{tableId}, \texttt{date}, \texttt{time}, \texttt{amountOfPeople}, \texttt{status} and \texttt{contact}. The \texttt{amountOfPeople} field denotes the number of guests and must remain consistent with the naming used in earlier project materials.
+
+The reservation identifies the assigned table by \texttt{tableId}. The current OpenAPI contract does not define a standalone \texttt{Table} schema with capacity or physical-layout attributes; a table is therefore referenced conceptually here rather than assigned an invented data structure. Reservation statuses are \texttt{PENDING}, \texttt{CONFIRMED}, \texttt{CANCELLED}, \texttt{COMPLETED} and \texttt{NO\_SHOW}.
+
+The central reservation invariant is that conflicting bookings for the same table and overlapping time periods must not both be confirmed. This must remain true even when competing requests arrive concurrently. The exact interpretation of overlap, reservation duration and timezone requires a shared design decision.
+
+\subsection{Delivery, Driver and Assignment}
+A \textbf{Delivery} represents fulfillment work associated with an order. It contains \texttt{deliveryId}, \texttt{orderId}, \texttt{status} and \texttt{deliveryAddress}, and may include \texttt{driverId} when assigned. The delivery states in the API are \texttt{UNASSIGNED}, \texttt{ASSIGNED}, \texttt{PICKED\_UP}, \texttt{IN\_TRANSIT}, \texttt{DELIVERED} and \texttt{FAILED}.
+
+A \textbf{Driver} represents the operational information required when assigning deliveries: \texttt{driverId}, \texttt{displayName}, \texttt{available} and \texttt{plannedDeliveries}. The driver resource is related to the delivery-driver user role, but the precise identity and storage mapping should follow the final class diagram rather than be inferred from similar field names.
+
+An \textbf{Assignment} records a manager's allocation of a delivery to a driver through \texttt{assignmentId}, \texttt{deliveryId} and \texttt{driverId}. The API also supports reassignment. The final model must specify whether historical assignments are retained and whether a delivery may have multiple historical assignment records. Operationally, the current driver assignment must be unambiguous and driver-specific reads must not expose unrelated deliveries.
+
+\subsection{Guest Order Tracking Credential}
+Guest tracking is an access mechanism associated with an existing \textbf{Order}, not a separate customer role or a publicly readable order record. The \texttt{OrderCreated} response may contain a \texttt{guestTrackingToken}, delivered to a guest when their order is created. This opaque, order-scoped credential is used with the dedicated read-only tracking endpoint and is separate from user login credentials.
+
+The tracking response \texttt{OrderTracking} includes only \texttt{orderId}, \texttt{status} and optional \texttt{estimatedDeliveryAt}. It must not reveal the full order, address, contact information or payment details. The tracking credential expires 48 hours after the order enters the terminal state \texttt{COMPLETED} or \texttt{CANCELLED}. The backend needs a way to verify the credential, associate it with the correct order and enforce the expiry, but the token's physical storage format has not been chosen.
+
+\subsection{Reporting Objects}
+Financial and operational reporting is represented through projections over business records rather than necessarily through independent transactional entities.
+
+A \textbf{PopularDish} result contains \texttt{dishId}, \texttt{name} and \texttt{salesCount}. A \textbf{MonthlyFinancialReport} contains \texttt{month}, \texttt{revenueAmountMinor}, \texttt{costAmountMinor}, \texttt{netAmountMinor}, \texttt{currency} and a collection of cost categories. Each \textbf{FinancialCategory} names a \texttt{category} and records its amount and currency. A \textbf{ReservationTrend} associates a \texttt{tableId} with a \texttt{reservationCount}.
+
+These objects describe what the API can return, not how source records are collected. The team must define the origin of cost entries, accounting periods, refund treatment and aggregation rules before the financial values are guaranteed to be reproducible.
+
+\subsection{Relationships and Integrity Constraints}
+The principal relationships supported by the present specification are summarized below.
+\begin{itemize}
+    \item An \textbf{Order} contains \textbf{OrderItem} values, and each item refers to a \textbf{Dish} while preserving the ordered name and unit price.
+    \item A \textbf{Payment} refers to an \textbf{Order}; payment state and order state are distinct.
+    \item A \textbf{Reservation} refers to a restaurant table through \texttt{tableId} and contains a \textbf{Contact} value.
+    \item A \textbf{Delivery} refers to an \textbf{Order} and may be allocated to a \textbf{Driver} through an \textbf{Assignment}.
+    \item An \textbf{Order} and a \textbf{Delivery} contain an \textbf{Address}; order creation and reservations also use customer \textbf{Contact} information.
+    \item A guest tracking credential refers to exactly the order it authorizes; it is not a general-purpose account credential.
+\end{itemize}
+
+Important invariants include server-controlled pricing, protected reservation confirmation, role- and resource-level authorization, non-disclosure of guest secrets, and consistent lifecycle updates. Relationships stated here describe the business model. Their exact cardinalities, cascading deletion rules, transaction boundaries and class-diagram notation must be confirmed in the final UML model.
+
+\subsection{Relationship to the Other Specification Sections}
+The user stories define why these objects are needed, the class diagram should establish their structural relationships, and the state diagrams should specify valid changes to stateful objects. The REST API chapter documents the externally exchanged object representations, while the sequence diagrams explain when those messages are sent. If an object's field, state or relationship changes, these descriptions and diagrams must be updated together. This chapter is intended as the textual explanation of the model, not as a replacement for any of the diagrams.
