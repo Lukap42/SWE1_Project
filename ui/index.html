@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3eb">
+  <meta name="description" content="Gran Tortismo restaurant — an interactive restaurant management and food ordering prototype.">
+  <title>Gran Tortismo — good food, great mood.</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="demo-bar"><span><i></i> RESTAURANT MANAGEMENT SYSTEM</span><span>Interactive prototype · fictional restaurant · no real payments</span><button data-action="reset">Reset demo ↺</button></div>
+  <header class="header">
+    <a class="logo" href="#home" aria-label="Gran Tortismo home"><span class="brand-name">Gran<br>Tortismo</span><span class="brand-mark" aria-hidden="true">✳</span></a>
+    <nav aria-label="Main navigation"><a href="#menu">The menu</a><a href="#story">Our story</a><a href="#reserve">Book a table</a></nav>
+    <div class="header-actions"><button class="text-button" data-action="roles">Explore the demo <span>↗</span></button><button class="bag-button" data-action="cart" aria-label="Open your bag">Bag <span id="bag-count">0</span></button></div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer><a class="logo" href="#home"><span class="brand-name">Gran<br>Tortismo</span><span class="brand-mark" aria-hidden="true">✳</span></a><p>A little more flavour. A little less ordinary.</p><span>SWE1 · Restaurant Management System<br>Concept interface · all restaurant details are fictional</span></footer>
+  <dialog id="modal" aria-labelledby="modal-title"><button class="close" data-action="close" aria-label="Close dialog">×</button><div id="modal-body"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
