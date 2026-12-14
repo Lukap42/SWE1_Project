@@ -1,0 +1,110 @@
+\documentclass{article}
+
+\date{December 14, 2026}
+\author{\L{}ukasz Pi\k{e}tka, Micha\l{} Krzysztosiak, Konrad Miturski, Micha\l{} Sobczak}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+
+\title{Checkpoint 5}
+
+\newcommand{\sequenceframe}[2]{%
+	\begin{frame}{#1}
+		\centering
+		\includegraphics[width=0.98\textwidth,height=0.79\textheight,keepaspectratio]{#2}
+	\end{frame}%
+}
+
+\begin{document}
+	
+	\maketitle
+	
+	\tableofcontents
+	
+	\newpage
+	\section{Introduction}
+	We are designing an application for restaurant management. 
+	The purpose of the application is to provide an integrated
+	platform that supports needs of customers, employees,
+	management and owners of the restaurant.
+	\begin{itemize}
+		\item Customers will be able to use a web application to make
+		reservations at the restaurant as well as place orders with
+		delivery to a chosen location.
+		\item Owners and management will use a separate application to
+		track financial performance, analyse orders and reservation
+		trends as well as manage employee schedules and assign
+		delivery drivers.
+		\item Employees using the application will be able to see delivery
+		routes assigned to them and details of each order.
+		\item A centralized backend will be responsible for organizing and
+		processing the information and coordinating communication
+		between different users and applications.
+
+	\end{itemize}
+	
+	The glossary and concepts related to the flow of the application are demonstrated in the following sections through use case diagrams, activity diagrams and state diagrams.
+	
+	\newpage
+	%glossary%
+	\include{Glossary/glossary.tex}
+	
+	\newpage
+	\section{Functionalities \& Requirements}
+	
+	The functionalities of the application were decided on based on our user stories, this section presents a summary of all functionalities, further subsections elaborate on the requirements regarding the different functionalities.
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[
+		width=1\textwidth,
+		height=1\textheight,
+		keepaspectratio
+		]{./Use Case Diagrams/use_case_diagram_2.png}
+	\end{figure}
+	
+	\newpage
+	\subsection{Requirements}
+	
+	The following requirements were decided on based on our user stories and prioritized using the MoSCoW method, we ultimately split the requirements into two categories, functional requirements and non functional requirements, where the former are considered crucial to the usability of the application.\\\\
+	The full list of user stories is available on the github repository in the User Stories document.
+	
+	\subsection{Functional requirements}
+	\begin{itemize}
+		\item Application menu shows dish name and price for available items. Unavailable items are not shown.
+		\item Orders can be submitted with delivery address and contact information. System validates payment and sends confirmation.
+		\item User submits contact information and system validates if reservation is available. On success, sends confirmation.
+		\item User is able to register an account in the application. Registration saves account information and creates unique identifier. Credentials stored hashed.
+		\item Upon an order being made, the application shows order contents along with estimated delivery time.
+		\item Application shows all booked reservations in a list with time and date visible to a privileged user.
+		\item When assigning a delivery as a privileged user, application shows each available driver along with number of already planned deliveries for them.
+		\item When an employee is assigned a role, they are unable to view information tagged for other roles
+		\item Application allows a privileged user to view sales of food items ordered by number of sales along with their count.
+		\item When two users try to book the same table at the same time up to the minute, only one of them is successfully processed by the system.
+		\item Application allows a privileged user to modify live prices of menu items and add or remove items on offer.
+		\item Application shows list of deliveries currently assigned to the driver.
+		\item Application allows the marking a delivery as completed, removing it from the list of active deliveries.
+		\item Application shows privileged users a breakdown of financial earnings and costs categorized for a given month.
+		\item Application allows privileged users to select two or more months and compare their total revenue and costs.
+	\end{itemize}
+	
+	\subsection{Non functional requirements}
+	\begin{itemize}
+		\item Order history is available only to users with an account. Displays order contents, price and date of order.
+		\item Given a table is regularly reserved, application warns a privileged user which tables are highly contested.
+		\item Application displays the delivery address and a suggested route for each assigned delivery.
+		\item Application allows privileged users to download a financial report in CSV or PDF format for a selected month.
+		
+	\end{itemize}
+	
+	\newpage
+	\section{Structure}
+
+	
+	\newpage
+	\section{Communication}
+	
+	
+\end{document}
