@@ -1,22 +1,12 @@
-\subsection{Communication Scenarios and Sequence Diagrams}\label{sec:comm-sequences}
-The editable diagrams are maintained in \texttt{Sequence Diagrams/restaurant-sequences.drawio}. The current diagram package groups the original 38 public operations into ten process-level diagrams; the newly added guest tracking endpoint increases the API to 39 operations and still needs an additional message branch in the order-tracking diagram. Their purpose is to show message order and responses between participating components, including the principal abnormal branches. They should not reproduce all internal conditions already captured in Activity or State Diagrams.
+\subsection{Message Passing Scenarios}\label{sec:comm-sequences}
+Sequence diagrams illustrate the order of exchanges between the user interface, backend, data storage and relevant external services. The editable diagrams are maintained in \texttt{Sequence Diagrams/restaurant-sequences.drawio}. The main communication flows are summarized below; the diagrams provide the message-by-message view.
 
-\paragraph{Order and payment.} The customer submits \texttt{POST /orders} with an idempotency key. The backend validates and persists an order in \texttt{PENDING\_PAYMENT}, and asynchronous verified payment events subsequently determine whether the payment succeeds. Failure cases include rejected payment, duplicate submission, external timeout and inability to reconcile the outcome. The provider initiation protocol is not yet fully documented; the diagram must identify it as an external interface rather than a finalized public endpoint.
+\begin{enumerate}
+\item \textbf{Ordering and payment.} The Customer submits \texttt{POST /orders} with an idempotency key. The backend validates items, contact information and delivery details, calculates the total and creates an order in \texttt{PENDING\_PAYMENT}. A later verified payment event updates its payment outcome. Failure branches include invalid data, repeated submission and provider failure.
+\item \textbf{Guest tracking.} Order creation may return a \texttt{guestTrackingToken}. The browser passes it in the Bearer header for \texttt{GET /orders/\{orderId\}/tracking}; the backend verifies the order binding and expiry and returns only the tracking fields. The sequence diagrams must be extended with this endpoint, added after the original diagrams were prepared.
+\item \textbf{Table reservation.} A Customer may query availability before submitting \texttt{POST /reservations}. The backend checks the requested slot again during creation and either persists one valid booking or rejects a conflicting request with \texttt{409}. This prevents concurrent double bookings.
+\item \textbf{Delivery.} A Manager retrieves available drivers and unassigned deliveries, then assigns one through \texttt{POST /deliveries/\{deliveryId\}/assignments}. The Driver reads assigned tasks and later sends a delivery status update. Invalid or duplicate assignments are rejected.
+\item \textbf{Financial reporting.} The Owner requests a monthly report. After role verification, the backend aggregates recorded financial data and returns a monthly financial report; unauthorized requests are denied.
+\end{enumerate}
 
-\paragraph{Guest order tracking.} After guest order creation, the backend returns a one-time \texttt{guestTrackingToken}. The customer interface composes a frontend link with a URL-fragment secret. Opening that link triggers \texttt{GET /orders/\{orderId\}/tracking} using \texttt{guestTrackingAuth}, followed by a minimal status response. The alternative branch covers invalid or expired credentials (\texttt{401}), inaccessible orders (\texttt{404}), and optional revocation. The terminal-state transition starts a 48-hour expiry window. The corresponding sequence diagram must be extended to include this new operation.
-
-\paragraph{Table reservation.} A customer may check \texttt{GET /reservations/availability}, then submit \texttt{POST /reservations}. The backend re-evaluates the time slot atomically. One of two simultaneous conflicting requests succeeds; the other receives \texttt{409 Conflict}. Invalid contact information or time values lead to validation errors. The duration and timezone rules must be defined to make this behavior precise.
-
-\paragraph{Delivery assignment and execution.} A manager reads unassigned deliveries and available drivers, then requests an assignment. The backend must reject a duplicate assignment or an unavailable driver. The driver accesses \texttt{GET /drivers/me/deliveries} and updates the state through \texttt{PATCH /deliveries/\{deliveryId\}/status}. The transition from delivered delivery to completed order is not yet specified and should be synchronized consistently across the system.
-
-\paragraph{Role-restricted reporting.} The owner requests \texttt{GET /reports/financial/monthly}, providing \texttt{month} in query parameters and a Bearer access token. The backend authorizes the owner's role, aggregates financial records and returns \texttt{MonthlyFinancialReport}. The diagram should show both success and access-denied branches. Financial data acquisition and refund handling must be decided separately.
-
-\paragraph{Remaining process coverage.} The existing diagrams also depict menu browsing and maintenance, account/role handling, order tracking, reservation management, and reporting/export. In the complete final specification every message label must be cross-checked against the current OpenAPI path and response code. Public REST calls, internal domain operations and external provider interactions must remain visually distinguishable.
-
-% Figures can be included here once the team has reviewed/exports the diagrams.
-% Example (requires graphicx and a PDF stored in Communication/figures):
-% \begin{figure}[htbp]
-%   \centering
-%   \includegraphics[width=\linewidth]{Communication/figures/order-payment.pdf}
-%   \caption{Order creation and asynchronous payment confirmation.}
-% \end{figure}
+The diagrams should distinguish client API calls from internal operations and provider callbacks. Their final message labels must match the published OpenAPI contract.
