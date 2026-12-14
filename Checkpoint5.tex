@@ -54,7 +54,16 @@
 	\newpage
 	\section{Functionalities \& Requirements}
 	
-	The functionalities of the application were decided on based on our user stories, this section presents a summary of all functionalities, further subsections elaborate on the requirements regarding the different functionalities.
+	%The functionalities of the application were decided on based on our user stories, this section presents a summary of all functionalities, further subsections elaborate on the requirements regarding the different functionalities.
+	
+	This section defines the functionality of the application along with the requirements the system must satisfy. The functionalities are based on user stories prepared in previous checkpoints, based on four groups of users:
+	\begin{itemize}
+		\item Customer
+		\item Restaurant manager
+		\item Delivery driver
+		\item Restaurant owner
+	\end{itemize}
+	We believe these stories cover the basic functionalities of the restaurant operations, including browsing and creating orders, reserving tables, organizing deliveries and managing the financial aspects. The following diagram presents a summary of the functionalities and the relation between them and the users and autonomous subsystems.
 	
 	\begin{figure}[h!]
 		\centering
@@ -69,9 +78,12 @@
 	\subsection{Requirements}
 	
 	The following requirements were decided on based on our user stories and prioritized using the MoSCoW method, we ultimately split the requirements into two categories, functional requirements and non functional requirements, where the former are considered crucial to the usability of the application.\\\\
-	The full list of user stories is available on the github repository in the User Stories document.
+	The full list of user stories is available on the project's Github repository in the User Stories document.
 	
 	\subsection{Functional requirements}
+	
+	The functional requirements define the core behaviour of the system and cover the needs of all user groups.
+	
 	\begin{itemize}
 		\item Application menu shows dish name and price for available items. Unavailable items are not shown.
 		\item Orders can be submitted with delivery address and contact information. System validates payment and sends confirmation.
@@ -91,6 +103,9 @@
 	\end{itemize}
 	
 	\subsection{Non functional requirements}
+	
+	The requirements in this subsection are supplementary. They extend the core functionality by improving convenience and supporting longer-term use of the system, and they were assigned a lower priority.
+	
 	\begin{itemize}
 		\item Order history is available only to users with an account. Displays order contents, price and date of order.
 		\item Given a table is regularly reserved, application warns a privileged user which tables are highly contested.
@@ -99,12 +114,64 @@
 		
 	\end{itemize}
 	
+	%maybe add performance requirements?
+	
 	\newpage
 	\section{Structure}
 
 	
 	\newpage
-	\section{Communication}
+	%communication
+	\include{Communication/communication.tex}
+	
+	\newpage
+	\section{Application visual mockup}
+	This section presents a visual mockup of the Restaurant Management Software. The mockup illustrates the intended layout and main interactions of the user interfaces and is not meant to be a formal requirement. It is an example only and may be subject to change. The decisions regarding the final appearance of the application, including colours, fonts and the exact arrangement of elements are to be decided after consultation with the users. The mockup covers three perspectives, the client view, the manager view and the delivery view.
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[
+		width=1\textwidth,
+		height=1\textheight,
+		keepaspectratio
+		]{./ui/Front.png}
+	\end{figure}
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[
+		width=1\textwidth,
+		height=1\textheight,
+		keepaspectratio
+		]{./ui/Reservation.png}
+	\end{figure}
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[
+		width=1\textwidth,
+		height=1\textheight,
+		keepaspectratio
+		]{./ui/Menu Browse.png}
+	\end{figure}
 	
 	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[
+		width=1\textwidth,
+		height=1\textheight,
+		keepaspectratio
+		]{./ui/Manager.png}
+	\end{figure}
+	
+	\begin{figure}[h!]
+		\centering
+		\includegraphics[
+		width=1\textwidth,
+		height=1\textheight,
+		keepaspectratio
+		]{./ui/Delivery.png}
+	\end{figure}
+		
 \end{document}
