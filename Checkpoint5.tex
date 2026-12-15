@@ -128,13 +128,23 @@
 	
 	\subsection{Non functional requirements}
 	
-	The requirements in this subsection are supplementary. They extend the core functionality by improving convenience and supporting longer-term use of the system, and they were assigned a lower priority.
+	The non-functional requirements define the quality attributes and constraints of the system. They specify how the application should operate rather than the functionality it provides.
 	
 	\begin{itemize}
-		\item Order history is available only to users with an account. Displays order contents, price and date of order.
-		\item Given a table is regularly reserved, application warns a privileged user which tables are highly contested.
-		\item Application displays the delivery address and a suggested route for each assigned delivery.
-		\item Application allows privileged users to download a financial report in CSV or PDF format for a selected month.
+		\item The application should respond to user interaction within one second under normal operating conditions
+		\item The customer interface should display properly on a standard monitor and mobile display.
+		\item The system should support at least 100 user requests per minute without significant degradation in response time or data consistency.
+		\item User credentials should be stored in a secure manner, including hashed passwords.
+		\item The system should ensure that financial and customer data is transmitted securely using encrypted communication.
+		\item The interface should be readable and intuitive across roles.
+		\item The application should be available at least 99\% of the time during normal operation periods.
+		\item The system should maintain regular backups of necessary data to allow recovery in case of failure within one hour of occurrence.
+		\item The application should be viable to deploy on commonly available modern server hardware without requiring specialized components.
+		\item The user application should support commonly used modern web browsers, including Google Chrome, Mozilla Firefox and Microsoft Edge.
+		\item The application should handle network interruptions gracefully, providing appropriate error messages and preventing the loss of previously saved data.
+		\item The application should prevent unauthorized access to restricted functionality through role-based access control.
+		\item The system should preserve data integrity during unexpected shutdowns or interruptions, preventing partially completed transactions from corrupting stored data.
+		
 		
 	\end{itemize}
 	
