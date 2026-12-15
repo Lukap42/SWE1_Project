@@ -19,6 +19,6 @@ Reports & 4 & Operational and financial reports \\
 \end{tabular}
 \end{center}
 
-Key operations include \texttt{POST /orders}, \texttt{POST /reservations}, delivery assignment and monthly reporting. A guest can check an order through the separate read-only \texttt{GET /orders/\{orderId\}/tracking} operation. The complete endpoint inventory is maintained in \texttt{api/REST\_API\_ENDPOINTS.md}; reproducing every endpoint here would duplicate the API contract.
+Key operations include \texttt{POST /orders}, \texttt{POST /reservations}, delivery assignment and monthly reporting. A guest can check an order through the separate read-only \texttt{GET /orders/\{orderId\}/tracking} operation. The complete endpoint inventory is maintained in \texttt{api/REST\_API\_ENDPOINTS.md}.
 
 Requests and responses generally use \texttt{application/json}. Resource identifiers are UUID strings; money is represented as integer minor units with currency \texttt{PLN}. Dates and timestamps use standardized string formats. \texttt{POST /orders} requires an \texttt{Idempotency-Key} header so a retried request does not create an unintended duplicate order. A successful \texttt{201 Created} response confirms creation of the order resource, not necessarily completion of payment.

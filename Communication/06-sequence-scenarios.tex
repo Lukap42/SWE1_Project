@@ -1,12 +1,10 @@
 \subsection{Message Passing Scenarios}\label{sec:comm-sequences}
-Sequence diagrams illustrate the order of exchanges between the user interface, backend, data storage and relevant external services. The editable diagrams are maintained in \texttt{Sequence Diagrams/restaurant-sequences.drawio}. The main communication flows are summarized below; the diagrams provide the message-by-message view.
+Sequence diagrams in \texttt{Sequence Diagrams/restaurant-sequences.drawio} illustrate the order of exchanges between the user interface, backend, data storage and relevant external services. The main communication flows are summarized below; the diagrams provide the message-by-message view.
 
 \begin{enumerate}
 \item \textbf{Ordering and payment.} The Customer submits \texttt{POST /orders} with an idempotency key. The backend validates items, contact information and delivery details, calculates the total and creates an order in \texttt{PENDING\_PAYMENT}. A later verified payment event updates its payment outcome. Failure branches include invalid data, repeated submission and provider failure.
-\item \textbf{Guest tracking.} Order creation may return a \texttt{guestTrackingToken}. The browser passes it in the Bearer header for \texttt{GET /orders/\{orderId\}/tracking}; the backend verifies the order binding and expiry and returns only the tracking fields. The sequence diagrams must be extended with this endpoint, added after the original diagrams were prepared.
+\item \textbf{Guest tracking.} Order creation may return a \texttt{guestTrackingToken}. The browser passes it in the Bearer header for \texttt{GET /orders/\{orderId\}/tracking}; the backend verifies the order binding and expiry and returns only the tracking fields.
 \item \textbf{Table reservation.} A Customer may query availability before submitting \texttt{POST /reservations}. The backend checks the requested slot again during creation and either persists one valid booking or rejects a conflicting request with \texttt{409}. This prevents concurrent double bookings.
 \item \textbf{Delivery.} A Manager retrieves available drivers and unassigned deliveries, then assigns one through \texttt{POST /deliveries/\{deliveryId\}/assignments}. The Driver reads assigned tasks and later sends a delivery status update. Invalid or duplicate assignments are rejected.
 \item \textbf{Financial reporting.} The Owner requests a monthly report. After role verification, the backend aggregates recorded financial data and returns a monthly financial report; unauthorized requests are denied.
 \end{enumerate}
-
-The diagrams should distinguish client API calls from internal operations and provider callbacks. Their final message labels must match the published OpenAPI contract.
