@@ -1,9 +1,9 @@
 name: Publish restaurant UI to GitHub Pages
 
 on:
-  push:
-    branches: [main]
-    paths: ['ui/**', '.github/workflows/deploy-ui.yml']
+  # push:
+  #   branches: [main]
+  #   paths: ['ui/**', '.github/workflows/deploy-ui.yml']
   workflow_dispatch:
 
 permissions:
