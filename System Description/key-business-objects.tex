@@ -59,7 +59,7 @@ Financial and operational reporting is represented through projections over busi
 A \textbf{PopularDish} result contains \texttt{dishId}, \texttt{name} and \texttt{salesCount}. A \textbf{MonthlyFinancialReport} contains \texttt{month}, \texttt{revenueAmountMinor}, \texttt{costAmountMinor}, \texttt{netAmountMinor}, \texttt{currency} and a collection of cost categories. Each \textbf{FinancialCategory} names a \texttt{category} and records its amount and currency. A \textbf{ReservationTrend} associates a \texttt{tableId} with a \texttt{reservationCount}.
 
 \subsection{Relationships and Integrity Constraints}
-The principal relationships supported by the present specification are summarized below.
+The principal relationships, describing the business model, supported by the present specification are summarized below:
 \begin{itemize}
     \item An \textbf{Order} contains \textbf{OrderItem} values, and each item refers to a \textbf{Dish} while preserving the ordered name and unit price.
     \item A \textbf{Payment} refers to an \textbf{Order}; payment state and order state are distinct.
@@ -68,8 +68,3 @@ The principal relationships supported by the present specification are summarize
     \item An \textbf{Order} and a \textbf{Delivery} contain an \textbf{Address}; order creation and reservations also use customer \textbf{Contact} information.
     \item A guest tracking credential refers to exactly the order it authorizes; it is not a general-purpose account credential.
 \end{itemize}
-
-Important invariants include server-controlled pricing, protected reservation confirmation, role- and resource-level authorization, non-disclosure of guest secrets, and consistent lifecycle updates. Relationships stated here describe the business model.
-%%%
-\subsection{Relationship to the Other Specification Sections}
-The user stories define why these objects are needed, the class diagram should establish their structural relationships, and the state diagrams should specify valid changes to stateful objects. The REST API chapter documents the externally exchanged object representations, while the sequence diagrams explain when those messages are sent. If an object's field, state or relationship changes, these descriptions and diagrams must be updated together. This chapter is intended as the textual explanation of the model, not as a replacement for any of the diagrams.
